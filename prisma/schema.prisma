@@ -1,0 +1,55 @@
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  OPERATOR
+  VIEWER
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      Role     @default(ADMIN)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum AssetType {
+  APPLICATION_SERVER
+  DATABASE_SERVER
+  NETWORK_DEVICE
+  CLIENT_MACHINE
+  API_SERVICE
+}
+
+enum AssetStatus {
+  ACTIVE
+  INACTIVE
+  MAINTENANCE
+}
+
+model Asset {
+  id          String      @id @default(uuid())
+  name        String
+  assetType   AssetType
+  host        String
+  port        Int
+  protocol    String
+  location    String
+  owner       String
+  environment String
+  status      AssetStatus @default(ACTIVE)
+
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
