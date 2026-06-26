@@ -4,11 +4,14 @@ const router = express.Router();
 const authRoutes = require("../modules/auth/auth.routes");
 const assetRoutes = require("../modules/asset/asset.routes");
 const healthRoutes = require("../modules/health-check/health.routes");
+const metrics = require("../modules/metrics/metrics.routes");
 
 router.use("/auth", authRoutes);
 // ----------------------------------
 router.use("/assets", assetRoutes);
  //-------------------------------
 router.use("/health-check", healthRoutes);
+//------------------
+router.use("/metrics", metrics);
 
 module.exports = router;

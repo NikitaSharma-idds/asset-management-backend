@@ -1,5 +1,5 @@
 const app = require("./app");
-
+require("./scheduler/health.scheduler");
 const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {
