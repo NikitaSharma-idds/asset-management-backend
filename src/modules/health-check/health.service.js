@@ -5,6 +5,31 @@ const { PrismaClient } = require("@prisma/client");
 
 const prisma = new PrismaClient();
 
+const buildHealthTransition = (asset, result) => {
+  if (result.status === "UP") {
+    return {
+      assetUpdate: {
+        failureCount: 0,
+        status: "ACTIVE",
+      },
+      shouldCreateAlert: false,
+      shouldResolveAlerts: true,
+    };
+  }
+
+  const nextFailureCount = (asset.failureCount ?? 0) + 1;
+  const shouldDeactivate = nextFailureCount >= 3;
+
+  return {
+    assetUpdate: {
+      failureCount: nextFailureCount,
+      status: shouldDeactivate ? "INACTIVE" : "ACTIVE",
+    },
+    shouldCreateAlert: shouldDeactivate,
+    shouldResolveAlerts: false,
+  };
+};
+
 const checkHealth = async (asset) => {
   let result;
 
@@ -30,43 +55,41 @@ const checkHealth = async (asset) => {
       };
   }
 
+  const transition = buildHealthTransition(asset, result);
+
   // ================= SUCCESS =================
 
   if (result.status === "UP") {
     await prisma.asset.update({
       where: { id: asset.id },
-      data: {
-        failureCount: 0,
-      },
+      data: transition.assetUpdate,
     });
 
-    await prisma.alert.updateMany({
-      where: {
-        assetId: asset.id,
-        resolved: false,
-      },
-      data: {
-        resolved: true,
-      },
-    });
+    if (transition.shouldResolveAlerts) {
+      await prisma.alert.updateMany({
+        where: {
+          assetId: asset.id,
+          resolved: false,
+        },
+        data: {
+          resolved: true,
+        },
+      });
+    }
 
     return result;
   }
 
   // ================= FAILURE =================
 
-  const updatedAsset = await prisma.asset.update({
+  await prisma.asset.update({
     where: {
       id: asset.id,
     },
-    data: {
-      failureCount: {
-        increment: 1,
-      },
-    },
+    data: transition.assetUpdate,
   });
 
-  if (updatedAsset.failureCount >= 3) {
+  if (transition.shouldCreateAlert) {
     const existingAlert = await prisma.alert.findFirst({
       where: {
         assetId: asset.id,
@@ -164,4 +187,5 @@ const checkPingHealth = async (asset) => {
 
 module.exports = {
   checkHealth,
+  buildHealthTransition,
 };

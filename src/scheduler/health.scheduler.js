@@ -9,7 +9,9 @@ cron.schedule("* * * * *", async () => {
 
   const assets = await prisma.asset.findMany({
     where: {
-      status: "ACTIVE",
+      status: {
+        in: ["ACTIVE", "INACTIVE"],
+      },
     },
   });
 
