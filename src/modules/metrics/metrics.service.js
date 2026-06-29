@@ -1,52 +1,108 @@
-const si = require("systeminformation");
+const prisma = require("../../prisma/client");
+const ping = require("ping");
+const dns = require("dns").promises;
 
 const getMetrics = async () => {
   try {
-    const cpu = await si.currentLoad();
-    const memory = await si.mem();
-    const disk = await si.fsSize();
-    const os = await si.osInfo();
-    const time = await si.time();
-
-    return {
-      status: "UP",
-
-      cpu: {
-        usage: Number(cpu.currentLoad.toFixed(2)),
-        cores: cpu.cpus.length
+    const assets = await prisma.asset.findMany({
+      orderBy: {
+        createdAt: "desc",
       },
+    });
 
-      memory: {
-        total: memory.total,
-        used: memory.used,
-        free: memory.free,
-        usage:
-          Number(((memory.used / memory.total) * 100).toFixed(2))
-      },
+    const results = await Promise.all(
+      assets.map(async (asset) => {
+        // Change according to your schema
+        const host = asset.ipAddress || asset.host;
 
-      disk: {
-        total: disk[0].size,
-        used: disk[0].used,
-        free: disk[0].size - disk[0].used,
-        usage: Number(disk[0].use.toFixed(2))
-      },
+        if (!host) {
+          return {
+            assetId: asset.id,
+            assetName: asset.name,
+            metrics: {
+              status: "UNKNOWN",
+              error: "Host/IP not configured",
+              checkedAt: new Date().toISOString(),
+            },
+          };
+        }
 
-      uptime: time.uptime,
+        try {
+          const pingResult = await ping.promise.probe(host, {
+            timeout: 2,
+          });
 
-      operatingSystem: {
-        platform: os.platform,
-        distro: os.distro,
-        release: os.release
-      }
-    };
-  } catch (err) {
-    return {
-      status: "DOWN",
-      message: err.message
-    };
+          let hostname = null;
+
+          if (pingResult.alive && pingResult.numeric_host) {
+            try {
+              const reverse = await dns.reverse(pingResult.numeric_host);
+              hostname = reverse[0] || null;
+            } catch (_) {
+              hostname = null;
+            }
+          }
+
+          return {
+            assetId: asset.id,
+            assetName: asset.name,
+
+            metrics: {
+              status: pingResult.alive ? "ONLINE" : "OFFLINE",
+
+              host,
+
+              ip: pingResult.numeric_host || null,
+
+              hostname,
+
+              alive: pingResult.alive,
+
+              responseTime: pingResult.time
+                ? `${pingResult.time} ms`
+                : null,
+
+              packetLoss: pingResult.packetLoss
+                ? `${pingResult.packetLoss}%`
+                : "100%",
+
+              minPing: pingResult.min
+                ? `${pingResult.min} ms`
+                : null,
+
+              maxPing: pingResult.max
+                ? `${pingResult.max} ms`
+                : null,
+
+              avgPing: pingResult.avg
+                ? `${pingResult.avg} ms`
+                : null,
+
+              checkedAt: new Date().toISOString(),
+            },
+          };
+        } catch (err) {
+          return {
+            assetId: asset.id,
+            assetName: asset.name,
+
+            metrics: {
+              status: "OFFLINE",
+              host,
+              error: err.message,
+              checkedAt: new Date().toISOString(),
+            },
+          };
+        }
+      })
+    );
+
+    return results;
+  } catch (error) {
+    throw new Error(`Failed to fetch metrics: ${error.message}`);
   }
 };
 
 module.exports = {
-  getMetrics
+  getMetrics,
 };

@@ -13,7 +13,6 @@ enum Role {
   VIEWER
 }
 
-
 model User {
   id        String   @id @default(uuid())
   name      String
@@ -39,23 +38,44 @@ enum AssetStatus {
 }
 
 model Asset {
-  id           String      @id @default(uuid())
-  name         String
-  assetType    AssetType
-  host         String
-  port         Int
-  protocol     String
-  location     String
-  owner        String
-  environment  String
-  status       AssetStatus @default(ACTIVE)
-  
-  failureCount Int         @default(0)
+  id          String      @id @default(uuid())
+  name        String
+  assetType   AssetType
+  host        String
+  port        Int
+  protocol    String
+  location    String
+  owner       String
+  environment String
+  status      AssetStatus @default(ACTIVE)
 
-  alerts       Alert[]
+  failureCount Int @default(0)
+
+  alerts  Alert[]
+  metrics Metric[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model Metric {
+  id          String   @id @default(uuid())
+  assetId     String
+  asset       Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  battery     Float?
+  temperature Float?
+  waterLevel  Float?
+  flowRate    Float?
+  pressure    Float?
+  healthScore Int?
+  health      String?
+  status      String?
+  lastUpdated DateTime @default(now())
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([assetId, lastUpdated])
 }
 
 model Alert {

@@ -1,9 +1,9 @@
 const express = require("express");
 const router = express.Router();
 
-const controller = require("./metrics.controller");
-const auth = require("../../middleware/auth.middleware");
+const metricsController = require("./metrics.controller");
+const authMiddleware = require("../../middleware/auth.middleware");
 
-router.get("/", auth, controller.getMetrics);
+router.get("/", authMiddleware, metricsController.getMetrics);
 
 module.exports = router;

@@ -1,14 +1,21 @@
-const healthService = require("./metrics.service");
+const metricsService = require("./metrics.service");
 
 const getMetrics = async (req, res) => {
-  const metrics = await healthService.getMetrics();
+  try {
+    const results = await metricsService.getMetrics();
 
-  res.json({
-    success: true,
-    data: metrics
-  });
+    return res.status(200).json({
+      success: true,
+      data: results,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Failed to fetch metrics",
+    });
+  }
 };
 
 module.exports = {
-  getMetrics
+  getMetrics,
 };

@@ -20,6 +20,7 @@
     "axios": "^1.18.1",
     "bcrypt": "^6.0.0",
     "cors": "^2.8.6",
+    "dns": "^0.2.2",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "jsonwebtoken": "^9.0.3",
@@ -27,6 +28,7 @@
     "pg": "^8.22.0",
     "ping": "^1.0.0",
     "prisma": "^6.19.3",
+    "promises": "^0.2.5",
     "systeminformation": "^5.31.11"
   },
   "devDependencies": {
